@@ -1,0 +1,60 @@
+# subthz-bf v1.1.1 — Sub-THz Beamforming Architecture Crossover
+
+Analog, subarray-hybrid, fully-connected-hybrid and fully-digital transmit
+beamforming at sub-THz, compared on achievable sum rate per watt per relative
+hardware cost. Companion code for the IEEE OJ-COMS manuscript "Analog, Hybrid,
+or Fully-Digital Beamforming at Sub-Terahertz?".
+
+## Run
+
+```bash
+pip install -e .
+pytest -q                                    # 39 anchor and invariant tests
+```
+
+`SubTHz_Crossover_SelfContained_v7.ipynb` inlines every module and reproduces
+every figure and table of the paper in Google Colab or locally (numpy, scipy,
+matplotlib only). Full run: about 1.5–2 hours on two cores. Set `FAST = True` in
+the first code cell for a 20-minute check with fewer channel draws. The
+quoted numbers, configuration, seeds and per-draw thresholds are written to
+`results.json`.
+
+## Package layout
+
+| Module | Role |
+|---|---|
+| `physics.py` | FSPL, ULA helpers, link budget; gas loss delegates to `itu.py` |
+| `itu.py` | ITU-R P.676-13 Annex 1 line-by-line gas, P.838-3 rain coefficients, P.837-7 monthly rain-rate CCDF per site, P.530-18 path factor |
+| `channel.py` | LoS + reflected paths with random phases and excess delays (frequency selective) |
+| `precoders.py` | Constant-modulus quantized RF, semi-orthogonal user ordering, strict ZF baseband, per-antenna limit, distortion-aware SINDR with spatially correlated PA distortion (single and batched) |
+| `distortion.py` | PA (Rapp + AM-PM, Bussgang) with spatial distortion covariance, IQ imbalance, phase noise, DAC quantization, DAC-resolution rule |
+| `hardware.py` | Per-band PA data, transmitter power model, relative cost |
+| `arrays.py` | Four architectures behind one interface, search policies and tracking loop rates |
+| `evaluate.py` | Matched scheduling, rate, drive-dependent power, cost, metric; noise modes with spherical waves in the link budget; ensemble K* with paired bootstrap CI and per-draw statistics; exact fixed-service rate under blockage |
+| `availability.py` | Annual availability: P.837/P.838 rain, renewal blockage, search policies, causal tracker |
+| `studies.py` | Studies behind every figure and table |
+
+## Status
+
+All models are first-order and none is measurement-validated against a sub-THz
+campaign. Hardware constants are anchored where a source is named (DAC power: ETSI GR
+THz 004 low-resolution examples; 300 GHz PA: Nakasha et al.) and are otherwise explicit
+assumptions, all module-level names in `hardware.py`, swept in the sensitivity
+study. The ITU-R implementations were checked against the `itur` package
+(P.676 to numerical precision at matched dry-air pressure; P.838-3 exact;
+P.837-7 CCDF within 1e-5 relative).
+
+## Changes in 1.1.1
+
+- Notebook scope matches the manuscript: the annual-availability study (rain, climates, pointing, reroute breakpoints) and the rain anchors are removed; a beam-search outage study versus blockage rate and array size is added (`figs/fig07_search.png`).
+- Library modules are unchanged; the rain and availability functions remain in `itu.py` and `availability.py` but no figure of the paper uses them.
+
+## Changes in 1.1.0
+
+- PA distortion carries its spatial covariance (correlation shape fitted per band, per-element back-off); validated against a waveform Monte Carlo.
+- Matched scheduling: every architecture serves the metric-maximizing prefix of one SUS ordering; all-user digital kept as a baseline.
+- Class-AB PA DC power from each element's actual drive.
+- Spherical-wave channels in the link-budget experiment.
+- Exact fixed-service rate under blockage (enumeration of blocked patterns).
+- P.837-7 monthly rain CCDF; mount displacement 0.02 m RMS; pointing loss at every range; breakpoints as numerical roots.
+- Per-draw crossing statistics, phase-shifter power surface, local wideband convergence, full configuration in results.json.

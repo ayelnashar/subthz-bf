@@ -1,0 +1,42 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "subthz-bf"
+version = "1.1.1"
+description = "Analog, subarray-hybrid, fully-connected-hybrid and fully-digital sub-THz transmit beamforming compared on achievable rate per watt per relative cost, with distortion-aware SINDR, wideband per-subband evaluation and annual link availability."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "TBD" }
+authors = [
+    { name = "Ayman Elnashar" },
+    # add co-authors here
+]
+keywords = [
+    "sub-THz", "terahertz", "6G", "beamforming", "hybrid beamforming",
+    "fully-digital", "crossover", "power amplifier", "Rapp", "phase noise",
+    "DAC resolution", "energy efficiency", "blockage", "link availability", "ITU-R",
+]
+classifiers = [
+    "Intended Audience :: Science/Research",
+    "Topic :: Scientific/Engineering",
+    "Programming Language :: Python :: 3",
+    "Operating System :: OS Independent",
+]
+dependencies = [
+    "numpy>=1.21",
+    "scipy>=1.7",
+    "matplotlib>=3.4",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=7.0"]
+notebook = ["jupyter", "pandas"]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["subthz_bf*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
