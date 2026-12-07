@@ -295,7 +295,7 @@ for k, p in COMBOS:
                                    recovered=recovered_fraction(t), curve=u)
     ls = '-' if p in ('exhaustive', 'sounding') else ':'
     axs[0].plot(lams, u, color=COL[k], ls=ls, marker=MK[k], markevery=(MK_OFF[k] % 4, 4), label=f'{k} ({p}, {1e3*t:.0f} ms)', **MS)
-for ut, lab in ((0.1, '99.9 % tier'), (0.01, '99.99 % tier')): axs[0].axhline(ut, color='gray', lw=.6); axs[0].text(1.0, ut*1.15, lab, fontsize=7, color='gray', ha='right')
+for ut, lab in ((0.1, '0.1 %'), (0.01, '0.01 %')): axs[0].axhline(ut, color='gray', lw=.6); axs[0].text(1.0, ut*1.15, lab, fontsize=7, color='gray', ha='right')
 axs[0].set_xscale('log'); axs[0].set_yscale('log'); axs[0].set_xlabel('blockage arrival rate lambda [1/s]'); axs[0].set_ylabel('beam-search outage [%]')
 axs[0].set_title('(a) 140 GHz, N = 256, N_RF = 8, tau = 1 s'); axs[0].legend(fontsize=7); axs[0].grid(alpha=.3, which='both')
 Ns = np.array([16, 32, 64, 128, 256, 512, 1024]); R['search_vs_N'] = {}

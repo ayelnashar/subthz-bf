@@ -2117,105 +2117,6 @@
    "sounding": 0.999000499833375
   }
  },
- "config": {
-  "FAST": false,
-  "D_NB": 50,
-  "D_BAND": 30,
-  "D_WB": 20,
-  "N_SUB_WB": 128,
-  "seeds": {
-   "crossover": 1000,
-   "energy": 2000,
-   "retention": 3000,
-   "blockage": 4000
-  },
-  "N": 256,
-  "n_bits": 4,
-  "bands": {
-   "28000000000.0": {
-    "name": "28 GHz",
-    "pae_peak": 0.3,
-    "rapp_p": 3.0,
-    "k_ampm_deg": 3.0,
-    "source": "literature-typical 28 GHz silicon PA"
-   },
-   "140000000000.0": {
-    "name": "140 GHz",
-    "pae_peak": 0.12,
-    "rapp_p": 2.3,
-    "k_ampm_deg": 6.0,
-    "source": "literature-typical 140 GHz InP PA"
-   },
-   "300000000000.0": {
-    "name": "300 GHz",
-    "pae_peak": 0.093,
-    "rapp_p": 1.7,
-    "k_ampm_deg": 10.0,
-    "source": "Nakasha et al. 2025, InP MOS-HEMT, peak PAE 9.3 %"
-   }
-  },
-  "ibo_db": 6.0,
-  "p_out_dbm": 5.0,
-  "power": {
-   "FOM_DAC": 5e-15,
-   "E_DAC_FLOOR": 4e-12,
-   "P_CHAIN": 0.2,
-   "P_ELEM": 0.1,
-   "P_PS": 0.02,
-   "E_MAC": 3e-13,
-   "P_SHARED": 1.0,
-   "OVERSAMPLE": 1.0
-  },
-  "cost": {
-   "pa": 1.0,
-   "chain": 2.5,
-   "ps": 0.05,
-   "fixed": 5.0
-  },
-  "snr_ref_db": 25.0,
-  "link": {
-   "d_m": 100.0,
-   "g_elem_dbi": 5.0,
-   "g_rx_dbi": 27.0,
-   "nf_db": 10.0,
-   "T0": 290.0
-  },
-  "blockage": {
-   "lam": 0.1,
-   "tau": 1.0,
-   "l_nlos": 8.0
-  },
-  "oscillator": {
-   "ref_hz": 10000000000.0,
-   "l50k": -119.5,
-   "lfloor": -155.0,
-   "f_pll": 1000000.0
-  },
-  "irr_db": 30.0,
-  "papr_db": 10.0,
-  "digital_prefixes": [
-   1,
-   2,
-   4,
-   8,
-   12,
-   16,
-   24,
-   32,
-   48,
-   64,
-   96,
-   128,
-   192,
-   256
-  ],
-  "versions": {
-   "python": "3.13.18",
-   "numpy": "2.5.3",
-   "scipy": "1.18.1",
-   "matplotlib": "3.11.2"
-  }
- },
  "search": {
   "analog|exhaustive": {
    "t_acq_s": 0.256,
@@ -2525,5 +2426,103 @@
    0.009086365151136165
   ]
  },
- "provenance": "v7: v6 full run (seeded; all other entries unchanged) with the availability entries removed and the search-outage entries computed by the v7 notebook cell \"Fig 7 - Search outage versus blockage rate\""
+ "config": {
+  "FAST": false,
+  "D_NB": 50,
+  "D_BAND": 30,
+  "D_WB": 20,
+  "N_SUB_WB": 128,
+  "seeds": {
+   "crossover": 1000,
+   "energy": 2000,
+   "retention": 3000,
+   "blockage": 4000
+  },
+  "N": 256,
+  "n_bits": 4,
+  "bands": {
+   "28000000000.0": {
+    "name": "28 GHz",
+    "pae_peak": 0.3,
+    "rapp_p": 3.0,
+    "k_ampm_deg": 3.0,
+    "source": "literature-typical 28 GHz silicon PA"
+   },
+   "140000000000.0": {
+    "name": "140 GHz",
+    "pae_peak": 0.12,
+    "rapp_p": 2.3,
+    "k_ampm_deg": 6.0,
+    "source": "literature-typical 140 GHz InP PA"
+   },
+   "300000000000.0": {
+    "name": "300 GHz",
+    "pae_peak": 0.093,
+    "rapp_p": 1.7,
+    "k_ampm_deg": 10.0,
+    "source": "Nakasha et al. 2025, InP MOS-HEMT, peak PAE 9.3 %"
+   }
+  },
+  "ibo_db": 6.0,
+  "p_out_dbm": 5.0,
+  "power": {
+   "FOM_DAC": 5e-15,
+   "E_DAC_FLOOR": 4e-12,
+   "P_CHAIN": 0.2,
+   "P_ELEM": 0.1,
+   "P_PS": 0.02,
+   "E_MAC": 3e-13,
+   "P_SHARED": 1.0,
+   "OVERSAMPLE": 1.0
+  },
+  "cost": {
+   "pa": 1.0,
+   "chain": 2.5,
+   "ps": 0.05,
+   "fixed": 5.0
+  },
+  "snr_ref_db": 25.0,
+  "link": {
+   "d_m": 100.0,
+   "g_elem_dbi": 5.0,
+   "g_rx_dbi": 27.0,
+   "nf_db": 10.0,
+   "T0": 290.0
+  },
+  "blockage": {
+   "lam": 0.1,
+   "tau": 1.0,
+   "l_nlos": 8.0
+  },
+  "oscillator": {
+   "ref_hz": 10000000000.0,
+   "l50k": -119.5,
+   "lfloor": -155.0,
+   "f_pll": 1000000.0
+  },
+  "irr_db": 30.0,
+  "papr_db": 10.0,
+  "digital_prefixes": [
+   1,
+   2,
+   4,
+   8,
+   12,
+   16,
+   24,
+   32,
+   48,
+   64,
+   96,
+   128,
+   192,
+   256
+  ],
+  "versions": {
+   "python": "3.13.18",
+   "numpy": "2.5.3",
+   "scipy": "1.18.1",
+   "matplotlib": "3.11.2"
+  }
+ }
 }
