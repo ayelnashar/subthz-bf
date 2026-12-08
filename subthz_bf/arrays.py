@@ -13,7 +13,7 @@ precode(H, noise_var) returns (F, B, served) from precoders.py.
 Beam re-acquisition after a blockage is a SEARCH POLICY, not a property fixed
 by the hardware. Policies (t_dw = per-beam measurement dwell):
   exhaustive    : N_cb / C beams, C beams measured in parallel   (analog: N t_dw)
-  hierarchical  : 2 log2(N) levels, C beams in parallel           (analog: 16 t_dw at N=256)
+  hierarchical  : ceil(log2(N)) successive levels, up to two siblings in parallel           (analog: 16 t_dw at N=256)
   sounding      : one uplink pilot slot t_sound plus processing; requires a
                   per-element receive chain (digital only), reciprocity and
                   the user transmitting pilots.
@@ -50,7 +50,8 @@ class BeamformingArchitecture:
         if policy == "exhaustive":
             return int(np.ceil(self.N / C)) * t_dw
         if policy == "hierarchical":
-            return int(np.ceil(2 * np.log2(self.N) / C)) * t_dw
+            levels = int(np.ceil(np.log2(self.N)))
+            return levels * int(np.ceil(2 / C)) * t_dw
         if policy == "sounding":
             if self.kind != "digital":
                 raise ValueError("sounding-based acquisition needs per-element receive chains")

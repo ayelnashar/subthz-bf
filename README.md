@@ -1,4 +1,4 @@
-# subthz-bf v1.1.1 — Sub-THz Beamforming Architecture Crossover
+# subthz-bf v1.2.0 — Sub-THz Beamforming Architecture Crossover
 
 Analog, subarray-hybrid, fully-connected-hybrid and fully-digital transmit
 beamforming at sub-THz, compared on achievable sum rate per watt per relative
@@ -8,13 +8,13 @@ or Fully-Digital Beamforming at Sub-Terahertz?".
 ## Run
 
 ```bash
-pip install -e .
-pytest -q                                    # 39 anchor and invariant tests
+python -m pip install -e '.[test]'
+python -m pytest -q
 ```
 
-`SubTHz_Crossover_SelfContained_v7.ipynb` inlines every module and reproduces
+`SubTHz_Crossover_SelfContained_v8.ipynb` inlines every module and reproduces
 every figure and table of the paper in Google Colab or locally (numpy, scipy,
-matplotlib only). Full run: about 1.5–2 hours on two cores. Set `FAST = True` in
+matplotlib only). Full run: about 2.5 hours on two cores. Set `FAST = True` in
 the first code cell for a 20-minute check with fewer channel draws. The
 quoted numbers, configuration, seeds and per-draw thresholds are written to
 `results.json`.
@@ -30,7 +30,7 @@ quoted numbers, configuration, seeds and per-draw thresholds are written to
 | `distortion.py` | PA (Rapp + AM-PM, Bussgang) with spatial distortion covariance, IQ imbalance, phase noise, DAC quantization, DAC-resolution rule |
 | `hardware.py` | Per-band PA data, transmitter power model, relative cost |
 | `arrays.py` | Four architectures behind one interface, search policies and tracking loop rates |
-| `evaluate.py` | Matched scheduling, rate, drive-dependent power, cost, metric; noise modes with spherical waves in the link budget; ensemble K* with paired bootstrap CI and per-draw statistics; exact fixed-service rate under blockage |
+| `evaluate.py` | Shared user ordering with per-architecture prefix sets, rate, drive-dependent power, cost, metric; noise modes with spherical waves in the link budget; ensemble K* with paired bootstrap CI and per-draw statistics; exact fixed-service rate under blockage |
 | `availability.py` | Annual availability: P.837/P.838 rain, renewal blockage, search policies, causal tracker |
 | `studies.py` | Studies behind every figure and table |
 
@@ -43,6 +43,16 @@ assumptions, all module-level names in `hardware.py`, swept in the sensitivity
 study. The ITU-R implementations were checked against the `itur` package
 (P.676 to numerical precision at matched dry-air pressure; P.838-3 exact;
 P.837-7 CCDF within 1e-5 relative).
+
+## Changes in 1.2.0
+
+- PA distortion covariance: the three correlation weights are fitted with a_k >= 0 and sum 1, so the covariance is positive semidefinite for every precoder (the unconstrained fit gave a negative seventh-order weight).
+- Diagonal PA control keeps each element's drive-dependent distortion variance and removes only the cross-element terms (`diagonal_pa=True`).
+- Hierarchical beam search takes ceil(log2 N) successive levels, ceil(2/C) dwells each.
+- The digital-result cache is used only for nominal settings; custom SNR, link, constants or impairments are always recomputed.
+- The all-user digital baseline keeps the hybrids on their nominal schedule.
+- Link-budget noise uses the requested PA output power.
+- Notebook: FC driver-budget and 300 GHz PA-output sensitivities, bandwidth decomposition, whole-transmission search pause, energy per bit at every offered-user count.
 
 ## Changes in 1.1.1
 

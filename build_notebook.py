@@ -1,4 +1,4 @@
-"""Build SubTHz_Crossover_SelfContained_v7.ipynb: library cells inlined from the
+"""Build SubTHz_Crossover_SelfContained_v8.ipynb: library cells inlined from the
 package (relative imports removed) followed by one cell per figure/table.
 Every number quoted in the paper is stored in R and written to results.json."""
 import json, re
@@ -24,7 +24,7 @@ def inline(name):
 def md(t): return {"cell_type": "markdown", "metadata": {}, "source": t.splitlines(keepends=True)}
 def code(s): return {"cell_type": "code", "metadata": {}, "execution_count": None, "outputs": [], "source": s.splitlines(keepends=True)}
 
-cells = [md("""# Sub-THz Transmit Beamforming Crossover — Self-Contained Simulator (v7)
+cells = [md("""# Sub-THz Transmit Beamforming Crossover — Self-Contained Simulator (v8)
 Companion notebook of the OJ-COMS manuscript. Runs in Google Colab or locally with numpy, scipy and matplotlib only (**Runtime → Run all**, about 1.5–2 hours on a two-core machine; set `FAST = True` for a 15-minute check).
 Every figure and table of the paper is produced here; the numbers quoted in the text, the configuration, seeds and per-draw thresholds are written to `results.json`.
 
@@ -124,6 +124,9 @@ for nrf, raw in raws.items():
 R['kstar_baseline'] = {}
 for nrf in (4, 8):
     rb = raw_ensemble(300e9, 10e9, nrf, np.arange(2, 129), draws=DRAWS, kinds=('subarray', 'hybrid', 'digital'), sched='all')
+    for field in ('se', 'S', 'drive'):
+        for kind in ('hybrid', 'subarray'):
+            rb[field][kind] = raws[nrf][field][kind]
     R['kstar_baseline'][f'all-users-{nrf}'] = dict(fc=kstar_from_raw(rb, n_boot=1000)['kstar'], sub=kstar_from_raw(rb, vs='subarray', n_boot=1000)['kstar'],
                                                    streams_K128=float(rb['S']['digital'][:, -1].mean()))
 rd = raw_ensemble(300e9, 10e9, 4, np.arange(2, 129), draws=DRAWS, kinds=('analog', 'subarray', 'hybrid', 'digital'), spatial=False)
@@ -135,6 +138,15 @@ print('baselines', R['kstar_baseline'], R['se_spatial'], R['digital_streams_K128
 # phase-shifter power surface (re-priced, schedules fixed at the nominal constants)
 R['ps_surface'] = {nrf: [(p, z['kstar'], z['ci']) for p, z in rows_] for nrf, rows_ in ps_surface(raws).items()}
 print('PS surface', R['ps_surface'])
+# FC-only driver budget: extra DC power [W] for splitting, routing and combining losses at fixed radiated power,
+# charged through the FC network's 256 N_RF phase-shifter terms (the subarray and digital arrays are unchanged)
+R['fc_driver'] = {}
+for nrf in (4, 8):
+    R['fc_driver'][nrf] = {}
+    for watts in (0, 5, 10, 20):
+        z = kstar_from_raw(raws[nrf], consts=dict(P_PS=P_PS + watts / (256 * nrf)), n_boot=1000)
+        R['fc_driver'][nrf][watts] = dict(k=z['kstar'], ci=z['ci'])
+print('FC driver budget', R['fc_driver'])
 raw = raws[4]; Kg = raw['K']
 fig, (a1, a2) = plt.subplots(1, 2, figsize=(12, 4.3))
 for k in ('analog', 'subarray', 'hybrid', 'digital'):
@@ -166,7 +178,11 @@ for vs, ls in (('hybrid', '-'), ('subarray', '--')):
     ln, = ax.plot(np.array(r)[fin], k[fin], ('o' if vs == 'hybrid' else 's') + ls, **MS, label=f'vs {"FC hybrid" if vs=="hybrid" else "subarray"}')
     lo = np.array([c[0] for c in ci], float); hi = np.minimum(np.array([c[1] for c in ci], float), 128)
     ax.fill_between(np.array(r)[fin], lo[fin], hi[fin], color=ln.get_color(), alpha=.15)
-    for rr in np.array(r)[~fin]: ax.annotate('>128', (rr, 128), color=ln.get_color(), ha='center', fontsize=8)
+    for rr in np.array(r)[~fin]:
+        ax.scatter(rr, 128, marker='^', facecolors='none', edgecolors=ln.get_color())
+        ax.annotate('>128', (rr, 128), xytext=(0, 4), textcoords='offset points',
+                    color=ln.get_color(), ha='center', fontsize=8)
+ax.set_ylim(0, 141)
 ax.set_xscale('log', base=2); ax.set_xlabel('RF-chain cost / PA cost'); ax.set_ylabel('K* (users)'); ax.grid(alpha=.3); ax.legend()
 ax.set_title('300 GHz, N = 256, N_RF = 4, B = 10 GHz'); plt.tight_layout(); plt.savefig('figs/fig12_costratio.png'); plt.show()
 print(cr)
@@ -182,9 +198,25 @@ for mode, bwmode in (('fixed', 'rep'), ('fixed', '2G'), ('link', 'rep')):
                                                           draw_censored=s['draw_censored'], win_at_kstar=s['win_at_kstar'])
         if mode == 'link':
             rb = raw_ensemble(fc, B, 4, np.arange(2, 129), draws=D_BAND, mode=mode, sched='all')
+            for field in ('se', 'S', 'drive'):
+                rb[field]['hybrid'] = raw[field]['hybrid']
             R['band'][f'link-all-{fc/1e9:.0f}'] = dict(k=kstar_from_raw(rb, n_boot=500)['kstar'])
             R['band'][f'link-snr-{fc/1e9:.0f}'] = -10*np.log10(noise_var(fc, B, 256, 'link'))
         print(mode, bwmode, fc/1e9, B/1e9, s['kstar'], s['ci'])
+# PA-output sensitivity of the 300 GHz link-budget experiment: same back-off, saturated output limited to 9.2 dBm
+obo300 = band_impairments(300e9, 10e9)['obo_db']; p_lim = 9.2 - obo300
+rl = raw_ensemble(300e9, 10e9, 4, np.arange(2, 129), draws=D_BAND, mode='link', consts=dict(P_OUT_DBM=p_lim))
+hl, _, _ = omega_from_raw(rl, 'hybrid', consts=dict(P_OUT_DBM=p_lim)); dl, _, _ = omega_from_raw(rl, 'digital', consts=dict(P_OUT_DBM=p_lim))
+sl = kstar_summary(hl, dl, rl['K'], n_boot=1000)
+R['band']['link-psat92-300'] = dict(k=sl['kstar'], ci=sl['ci'], p_out_dbm=p_lim, psat_nominal_dbm=P_OUT_DBM + obo300, obo_db=obo300,
+                                    snr_db=-10*np.log10(noise_var(300e9, 10e9, 256, 'link', p_out_dbm=p_lim)), ratio_K128=float(dl[:, -1].mean() / hl[:, -1].mean()))
+print('300 GHz link, Psat 9.2 dBm', R['band']['link-psat92-300'])
+# bandwidth decomposition at 300 GHz, equal SNR: (power-model bandwidth, impairment bandwidth)
+R['band_split_300'] = {}
+for bp, bi in ((2e9, 2e9), (10e9, 2e9), (2e9, 10e9), (10e9, 10e9)):
+    rs = raw_ensemble(300e9, bp, 4, np.arange(2, 129), draws=D_BAND, imp=band_impairments(300e9, bi))
+    R['band_split_300'][f'{bp/1e9:.0f}/{bi/1e9:.0f}'] = kstar_from_raw(rs, n_boot=500)['kstar']
+print('300 GHz bandwidth split', R['band_split_300'])
 fig, ax = plt.subplots(figsize=(8.5, 4.4))
 x = np.arange(3); w = .27; KMAX = 128
 finite_tops = [min(e['ci'][1], KMAX) for kk, e in R['band'].items() if isinstance(e, dict) and kk.split('-')[1] in ('rep', '2G') and np.isfinite(e['k'])]
@@ -226,16 +258,20 @@ for k in ('analog', 'subarray', 'hybrid', 'digital'):
 ax.set_xlabel('offered users K'); ax.set_ylabel('rate per watt per relative cost unit'); ax.set_xscale('log', base=2); ax.grid(alpha=.3); ax.legend()
 ax.set_title('300 GHz, N = 256, N_RF = 8, B = 10 GHz'); plt.tight_layout(); plt.savefig('figs/fig08_four.png'); plt.show(); print(R['fig8'])
 imp = band_impairments(300e9, 10e9); j8 = list(Kg).index(8)
-R['power_breakdown_K8'] = {k: {kk: float(v) for kk, v in power_breakdown(a, 10e9, int(round(raw8['S'][k][:, j8].mean())), imp,
+R['power_breakdown_K8'] = {k: {kk: float(v) for kk, v in power_breakdown(a, 10e9, float(raw8['S'][k][:, j8].mean()), imp,
                                                                          drive=float(raw8['drive'][k][:, j8].mean())).items()}
                            for k, a in make_architectures(256, 300e9, n_rf=8).items()}
 R['streams_K8'] = {k: float(raw8['S'][k][:, j8].mean()) for k in raw8['S']}
 print(R['power_breakdown_K8'])
 """))
 STUDY.append(("Fig 10 · Energy per bit vs load", """
-ev = energy_vs_load(draws=D_BAND); R['energy'] = ev
+ev = energy_vs_load(loads=tuple(np.arange(1, 33)/32), draws=D_BAND)
+ev['offered_K'] = list(range(1, 33))
+ev['first_digital_below_subarray_K'] = next((k for k, d, s in zip(
+    ev['offered_K'], ev['eb']['digital'], ev['eb']['subarray']) if d < s), None)
+R['energy'] = ev
 fig, ax = plt.subplots(figsize=(7, 4.3))
-for k, v in ev['eb'].items(): ax.plot(np.array(ev['loads'])*100, v, '-', color=COL[k], marker=MK[k], label=k, **MS)
+for k, v in ev['eb'].items(): ax.plot(np.rint(np.array(ev['loads'])*32)/32*100, v, '-', color=COL[k], marker=MK[k], label=k, **MS)
 ax.set_xlabel('offered-user load [% of 32 users]'); ax.set_ylabel('energy per bit [nJ/bit]'); ax.set_yscale('log'); ax.grid(alpha=.3); ax.legend()
 ax.set_title('140 GHz, N = 256, N_RF = 8, B = 10 GHz, all chains active'); plt.tight_layout(); plt.savefig('figs/fig10_energy.png'); plt.show()
 print({k: [round(x, 4) for x in v] for k, v in ev['eb'].items()})
@@ -291,19 +327,20 @@ for k, p in COMBOS:
     t = A[k].acq_time_s(p); g = TAU_BL * (1 - np.exp(-t / TAU_BL))
     u = np.array([100 * search_outage(t, l, TAU_BL) for l in lams])
     lam_max = {str(ut): ((ut/100) / (g - (ut/100) * TAU_BL) if g > (ut/100) * TAU_BL else np.inf) for ut in (0.1, 0.01)}   # inf: tier met at any rate
-    R['search'][f'{k}|{p}'] = dict(t_acq_s=t, outage_pct_lam01=100 * search_outage(t, 0.1, TAU_BL), lam_max=lam_max,
-                                   recovered=recovered_fraction(t), curve=u)
+    q = search_outage(t, 0.1, TAU_BL); S8 = 1 if k == 'analog' else 8
+    R['search'][f'{k}|{p}'] = dict(t_acq_s=t, outage_pct_lam01=100 * q, lam_max=lam_max, served=S8,
+                                   pause_pct_lam01=100 * (1 - (1 - q) ** S8), recovered=recovered_fraction(t), curve=u)
     ls = '-' if p in ('exhaustive', 'sounding') else ':'
     axs[0].plot(lams, u, color=COL[k], ls=ls, marker=MK[k], markevery=(MK_OFF[k] % 4, 4), label=f'{k} ({p}, {1e3*t:.0f} ms)', **MS)
 for ut, lab in ((0.1, '0.1 %'), (0.01, '0.01 %')): axs[0].axhline(ut, color='gray', lw=.6); axs[0].text(1.0, ut*1.15, lab, fontsize=7, color='gray', ha='right')
-axs[0].set_xscale('log'); axs[0].set_yscale('log'); axs[0].set_xlabel('blockage arrival rate lambda [1/s]'); axs[0].set_ylabel('beam-search outage [%]')
+axs[0].set_xscale('log'); axs[0].set_yscale('log'); axs[0].set_xlabel('blockage arrival rate lambda [1/s]'); axs[0].set_ylabel('per-user beam-search outage [%]')
 axs[0].set_title('(a) 140 GHz, N = 256, N_RF = 8, tau = 1 s'); axs[0].legend(fontsize=7); axs[0].grid(alpha=.3, which='both')
 Ns = np.array([16, 32, 64, 128, 256, 512, 1024]); R['search_vs_N'] = {}
 for k, p in COMBOS:
     u = [100 * search_outage(make_architectures(int(n), 140e9, n_rf=8)[k].acq_time_s(p), 0.1, TAU_BL) for n in Ns]
     R['search_vs_N'][f'{k}|{p}'] = u
     axs[1].plot(Ns, u, color=COL[k], ls='-' if p in ('exhaustive', 'sounding') else ':', marker=MK[k], label=f'{k} ({p})', **MS)
-axs[1].set_xscale('log', base=2); axs[1].set_yscale('log'); axs[1].set_xlabel('array size N'); axs[1].set_ylabel('beam-search outage [%]')
+axs[1].set_xscale('log', base=2); axs[1].set_yscale('log'); axs[1].set_xlabel('array size N'); axs[1].set_ylabel('per-user beam-search outage [%]')
 axs[1].set_title('(b) lambda = 0.1/s, tau = 1 s, N_RF = 8'); axs[1].grid(alpha=.3, which='both'); axs[1].legend(fontsize=7)
 plt.tight_layout(); plt.savefig('figs/fig07_search.png'); plt.show()
 for key, v in R['search'].items(): print(key, {kk: vv for kk, vv in v.items() if kk != 'curve'})
@@ -319,8 +356,11 @@ def _clean(o):
 R['config'] = dict(FAST=FAST, D_NB=D_NB, D_BAND=D_BAND, D_WB=D_WB, N_SUB_WB=N_SUB_WB, seeds=dict(crossover=1000, energy=2000, retention=3000, blockage=4000),
     N=N_DEFAULT, n_bits=4, bands=BANDS, ibo_db=IBO_DB, p_out_dbm=P_OUT_DBM,
     power=dict(FOM_DAC=FOM_DAC, E_DAC_FLOOR=E_DAC_FLOOR, P_CHAIN=P_CHAIN, P_ELEM=P_ELEM, P_PS=P_PS, E_MAC=E_MAC, P_SHARED=P_SHARED, OVERSAMPLE=OVERSAMPLE),
-    cost=COST, snr_ref_db=SNR_REF_DB, link=LINK, blockage=dict(lam=LAMBDA_BL, tau=TAU_BL, l_nlos=L_NLOS_DB),
+    cost=COST, snr_ref_db=SNR_REF_DB, link=LINK, blockage=dict(lam=LAMBDA_BL, tau=TAU_BL),
     oscillator=dict(ref_hz=REF_HZ, l50k=L50K_REF_DBC, lfloor=LFLOOR_REF_DBC, f_pll=F_PLL_HZ), irr_db=IRR_DB, papr_db=PAPR_DB,
+    channel=dict(los_span_deg=45, reflection_losses_db=NLOS_LOSS_DB[:2], loss_jitter_db=NLOS_LOSS_JITTER_DB,
+                 reflection_span_deg=NLOS_SPREAD_DEG, excess_delay_ns=NLOS_DELAY_NS),
+    search_dwell_s=T_DWELL_S, sounding_s=T_SOUND_S, gas=dict(T_C=20, RH_pct=60, total_pressure_hPa=1013.25),
     digital_prefixes=DIGITAL_PREFIXES, versions=dict(python=platform.python_version(), numpy=np.__version__, scipy=scipy.__version__, matplotlib=matplotlib.__version__))
 json.dump(_clean(R), open('results.json', 'w'), indent=1); print('results.json written', f'[{time.time()-T0_RUN:.0f}s total]')
 """))
@@ -328,5 +368,5 @@ for t, s in STUDY:
     cells += [md(f"## {t}"), code(s.strip())]
 nb = {"cells": cells, "metadata": {"kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"},
       "language_info": {"name": "python"}}, "nbformat": 4, "nbformat_minor": 5}
-json.dump(nb, open("SubTHz_Crossover_SelfContained_v7.ipynb", "w"), indent=1)
+json.dump(nb, open("SubTHz_Crossover_SelfContained_v8.ipynb", "w"), indent=1)
 print("cells:", len(cells))

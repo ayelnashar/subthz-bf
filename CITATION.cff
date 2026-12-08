@@ -2,7 +2,7 @@ cff-version: 1.2.0
 title: "subthz-bf: sub-THz beamforming architecture crossover under impairment dynamics"
 message: "If you use this software, please cite it using these metadata."
 type: software
-version: 1.1.1
+version: 1.2.0
 date-released: "2026-12-06"
 abstract: >-
   Companion simulator for the OJ-COMS manuscript comparing analog,
@@ -12,8 +12,7 @@ abstract: >-
   baseband, distortion-aware SINDR (PA, IQ imbalance, phase noise, DAC
   quantization), per-subband wideband evaluation with beam squint and delay
   spread, ensemble crossover thresholds with bootstrap confidence intervals,
-  and annual availability from ITU-R P.676-13, P.838-3 and P.837-7 with
-  blockage renewal and causal beam tracking.
+  rate under line-of-sight blockage, and per-user beam-search outage.
 authors:
   - family-names: Elnashar
     given-names: Ayman

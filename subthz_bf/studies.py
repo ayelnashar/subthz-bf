@@ -37,6 +37,7 @@ def raw_ensemble(fc, bw, n_rf, K_grid, draws=50, seed0=1000, n_sub=1, N=N_DEFAUL
     The digital array does not depend on n_rf, so its results are cached across
     studies that share band, bandwidth, draws, grid and settings."""
     K_grid = np.asarray(K_grid)
+    can_cache = imp is None and not kw
     A = _archs(N, fc, n_rf)
     imp = band_impairments(fc, bw) if imp is None else imp
     rng_m = link_range(mode, kw.get("link"))
@@ -51,13 +52,13 @@ def raw_ensemble(fc, bw, n_rf, K_grid, draws=50, seed0=1000, n_sub=1, N=N_DEFAUL
         for j, K in enumerate(K_grid):
             for k in kinds:
                 key = (fc, bw, N, seed0 + s, int(K), n_sub, zero_delay, mode, sched, spatial, int(K_grid.max()))
-                if k == "digital" and key in _DIG_CACHE:
+                if can_cache and k == "digital" and key in _DIG_CACHE:
                     r = _DIG_CACHE[key]
                 else:
                     r = evaluate(A[k], pa, int(K), bw, n_sub=n_sub, imp=imp, cache=cache, mode=mode,
                                  sched=sched, spatial=spatial, **kw)
                     r = dict(se=r["se"], streams=r["streams"], drive=r["drive"])
-                    if k == "digital":
+                    if can_cache and k == "digital":
                         _DIG_CACHE[key] = r
                 se[k][s, j], S[k][s, j], dr[k][s, j] = r["se"], r["streams"], r["drive"]
     return dict(se=se, S=S, drive=dr, K=K_grid, fc=fc, bw=bw, n_rf=n_rf, N=N, imp=imp)

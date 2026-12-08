@@ -65,12 +65,12 @@ def channel_tensor(pa, K, N, freqs, fc_hz, range_m=None):
     return np.einsum("fkp,fkpn->fkn", g, ph)
 
 
-def noise_var(fc_hz, bw_hz, N, mode="fixed", snr_ref_db=SNR_REF_DB, link=None):
+def noise_var(fc_hz, bw_hz, N, mode="fixed", snr_ref_db=SNR_REF_DB, link=None, p_out_dbm=P_OUT_DBM):
     if mode == "fixed":
         return 10 ** (-snr_ref_db / 10)
     L = dict(LINK); L.update(link or {})
     lam = C0 / fc_hz
-    p_tot = N * 10 ** ((P_OUT_DBM - 30) / 10)
+    p_tot = N * 10 ** ((p_out_dbm - 30) / 10)
     pl = (lam / (4 * np.pi * L["d_m"])) ** 2 * 10 ** (-gaseous_attenuation_db_per_km(fc_hz / 1e9) * L["d_m"] / 1e4)
     gain = 10 ** ((L["g_elem_dbi"] + L["g_rx_dbi"]) / 10)
     n0 = 1.380649e-23 * L["T0"] * bw_hz * 10 ** (L["nf_db"] / 10)
@@ -174,9 +174,9 @@ def evaluate(arch, pa, K, bw_hz, n_sub=1, mode="fixed", imp=None, consts=None, c
     kap = {}
     if distortion:
         kap = dict(k_el2=imp["k_el2"], k_ch2=imp["k_ch2"], k_pn2=imp["k_pn2"])
-        if spatial:
-            kap["pam"] = imp["pam"]
-    nv = noise_var(fc, bw_hz, N, mode, snr_ref_db, link)
+        kap.update(pam=imp["pam"], diagonal_pa=not spatial)
+    p_out_dbm = (consts or {}).get("P_OUT_DBM", P_OUT_DBM)
+    nv = noise_var(fc, bw_hz, N, mode, snr_ref_db, link, p_out_dbm)
     rng_m = link_range(mode, link)
     Hc = cache[0][:K] if cache is not None else channel_tensor(pa, K, N, [fc], fc, rng_m)[0]
     if served is None:

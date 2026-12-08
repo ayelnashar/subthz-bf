@@ -154,11 +154,12 @@ def per_antenna_scale(F, B):
 
 
 # --------------------------------------------------------------------------- rate
-def sindr(H, F, B, served, noise_var, k_el2=0.0, k_ch2=0.0, k_pn2=0.0, pam=None):
+def sindr(H, F, B, served, noise_var, k_el2=0.0, k_ch2=0.0, k_pn2=0.0, pam=None, diagonal_pa=False):
     """Per-stream signal-to-interference-noise-and-distortion ratio.
 
     PA distortion: with pam (distortion.pa_spatial_model) the full spatial
-    covariance C_e(W W^H) is used; without it, the diagonal approximation
+    covariance C_e(W W^H) is used. diagonal_pa keeps its diagonal only.
+    Without a PA model, the scalar-power fallback is
     k_el2 * sum_n |h_n|^2 p_n (kept only for comparison)."""
     eye = F.shape[0] == F.shape[1]                       # fully-digital array: F = I
     W = B if eye else F @ B
@@ -170,7 +171,10 @@ def sindr(H, F, B, served, noise_var, k_el2=0.0, k_ch2=0.0, k_pn2=0.0, pam=None)
     P_ch = np.sum(np.abs(B) ** 2, axis=1)               # C (F columns are unit norm)
     if pam is not None:
         Ce = pa_distortion_cov(W @ W.conj().T, pam)
-        d_el = np.real(np.sum((Hs.conj() @ Ce) * Hs, axis=1))
+        if diagonal_pa:
+            d_el = np.abs(Hs)**2 @ np.diag(Ce).real
+        else:
+            d_el = np.real(np.sum((Hs.conj() @ Ce) * Hs, axis=1))
     else:
         p_ant = np.sum(np.abs(W) ** 2, axis=1)
         d_el = k_el2 * (np.abs(Hs) ** 2 @ p_ant)
@@ -179,7 +183,7 @@ def sindr(H, F, B, served, noise_var, k_el2=0.0, k_ch2=0.0, k_pn2=0.0, pam=None)
     return sig / (interf + noise_var + d_el + d_ch + d_pn)
 
 
-def sindr_batch(Hs, F, B, noise_var, k_el2=0.0, k_ch2=0.0, k_pn2=0.0, pam=None):
+def sindr_batch(Hs, F, B, noise_var, k_el2=0.0, k_ch2=0.0, k_pn2=0.0, pam=None, diagonal_pa=False):
     """sindr() for a stack of subbands. Hs [n, S, N] (served rows), F [N, C] or
     None for the digital array (F = I), B [n, C, S]. Returns [n, S].
 
@@ -198,7 +202,10 @@ def sindr_batch(Hs, F, B, noise_var, k_el2=0.0, k_ch2=0.0, k_pn2=0.0, pam=None):
         Cbar = np.einsum("nis,njs->ij", W32, W32.conj(), optimize=True).astype(np.complex128) / W.shape[0]
         Ce = pa_distortion_cov(Cbar, pam).astype(np.complex64)
         H32 = Hs.astype(np.complex64)
-        d_el = np.real(np.sum((H32.conj() @ Ce) * H32, axis=2)).astype(float)
+        if diagonal_pa:
+            d_el = a2 @ np.diag(Ce).real
+        else:
+            d_el = np.real(np.sum((H32.conj() @ Ce) * H32, axis=2)).astype(float)
     else:
         p_ant = np.sum(np.abs(W) ** 2, axis=2)
         d_el = k_el2 * np.einsum("nsk,nk->ns", a2, p_ant)

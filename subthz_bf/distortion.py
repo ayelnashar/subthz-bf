@@ -28,6 +28,7 @@ All values here are model assumptions unless a source is named in the paper.
 """
 
 import numpy as np
+from scipy.optimize import minimize
 
 REF_HZ = 10e9
 L50K_REF_DBC = -119.5
@@ -67,7 +68,7 @@ def pa_spatial_model(ibo_db, rapp_p, k_ampm_deg=0.0, n=200000, seed=2):
     ibo, k2 : kappa_PA^2 versus input back-off (nominal IBO .. +40 dB), used to
             give each element the distortion of its actual drive level.
     """
-    key = (round(ibo_db, 6), round(rapp_p, 6), round(k_ampm_deg, 6))
+    key = (round(ibo_db, 6), round(rapp_p, 6), round(k_ampm_deg, 6), n, seed)
     if key in _PA_SPATIAL:
         return _PA_SPATIAL[key]
     rng = np.random.default_rng(seed)
@@ -88,15 +89,22 @@ def pa_spatial_model(ibo_db, rapp_p, k_ampm_deg=0.0, n=200000, seed=2):
         d2 = amp(x2) - gb * x2
         g.append((np.vdot(d2, d1) / e1).real)
     g = np.array(g)
-    # g(r) = a1 r^3 + a2 r^5 + (1 - a1 - a2) r^7
-    A = np.stack([rg ** 3 - rg ** 7, rg ** 5 - rg ** 7], axis=1)
-    a12, *_ = np.linalg.lstsq(A, g - rg ** 7, rcond=None)
-    a = np.array([a12[0], a12[1], 1 - a12.sum()])
+    # Each basis kernel is PSD by the Schur product theorem.
+    X = np.column_stack((rg**3, rg**5, rg**7))
+    fit = minimize(lambda a: np.sum((X @ a - g)**2), [1., 0., 0.],
+                   jac=lambda a: 2 * X.T @ (X @ a - g), method="SLSQP",
+                   bounds=[(0., 1.)] * 3,
+                   constraints=[{"type": "eq", "fun": lambda a: a.sum() - 1.}],
+                   options={"ftol": 1e-14})
+    if not fit.success:
+        raise RuntimeError(fit.message)
+    a = np.maximum(fit.x, 0.)
+    a /= a.sum()
     ibo_grid = ibo_db + np.arange(0, 40.5, 1.0)
     k2_grid = np.array([pa_distortion(i, rapp_p, k_ampm_deg, n=50000, seed=seed)[0] for i in ibo_grid])
     k2_grid[0] = pa_distortion(ibo_db, rapp_p, k_ampm_deg)[0]          # nominal point = budget value
     out = dict(a=a, ibo=ibo_grid, k2=k2_grid, ibo0=ibo_db,
-               fit_rms=float(np.sqrt(np.mean((A @ a12 + rg ** 7 - g) ** 2))))
+               fit_rms=float(np.sqrt(np.mean((X @ a - g) ** 2))))
     _PA_SPATIAL[key] = out
     return out
 
