@@ -1,4 +1,4 @@
-# subthz-bf v1.2.0 — Sub-THz Beamforming Architecture Crossover
+# subthz-bf v1.2.1 — Sub-THz Beamforming Architecture Crossover
 
 Analog, subarray-hybrid, fully-connected-hybrid and fully-digital transmit
 beamforming at sub-THz, compared on achievable sum rate per watt per relative
@@ -43,6 +43,13 @@ assumptions, all module-level names in `hardware.py`, swept in the sensitivity
 study. The ITU-R implementations were checked against the `itur` package
 (P.676 to numerical precision at matched dry-air pressure; P.838-3 exact;
 P.837-7 CCDF within 1e-5 relative).
+
+## Changes in 1.2.1
+
+- Fig. 7 (`figs/fig09_tornado.png`): each threshold label now sits at the end of the bar it belongs to; previously the x0.5 label was always drawn at the left end. The figure was replotted from the stored `results.json` of the v1.2.0 full run; no number changed.
+- `sindr` treats a square RF matrix as the identity only when it is the identity (regression test added). The paper's configurations (N = 256 with 4, 8 or 16 chains) are unaffected.
+- Notebook headings use the manuscript's figure and table numbers; package keywords updated; NumPy >= 1.22 (needed for `quantile(method="inverted_cdf")`).
+- `results.json` and all other figures are those of the v1.2.0 full run.
 
 ## Changes in 1.2.0
 

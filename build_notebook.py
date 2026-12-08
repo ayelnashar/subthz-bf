@@ -25,7 +25,7 @@ def md(t): return {"cell_type": "markdown", "metadata": {}, "source": t.splitlin
 def code(s): return {"cell_type": "code", "metadata": {}, "execution_count": None, "outputs": [], "source": s.splitlines(keepends=True)}
 
 cells = [md("""# Sub-THz Transmit Beamforming Crossover — Self-Contained Simulator (v8)
-Companion notebook of the OJ-COMS manuscript. Runs in Google Colab or locally with numpy, scipy and matplotlib only (**Runtime → Run all**, about 1.5–2 hours on a two-core machine; set `FAST = True` for a 15-minute check).
+Companion notebook of the OJ-COMS manuscript. Runs in Google Colab or locally with numpy, scipy and matplotlib only (**Runtime → Run all**, about 2.5 hours on a two-core machine; set `FAST = True` for a 15-minute check).
 Every figure and table of the paper is produced here; the numbers quoted in the text, the configuration, seeds and per-draw thresholds are written to `results.json`.
 
 All models are first-order and not measurement-validated. Hardware constants are anchored where a source is named (DAC power: ETSI GR THz 004; 300 GHz PA: Nakasha et al.) and are otherwise explicit assumptions, swept in the sensitivity study."""),
@@ -71,7 +71,7 @@ R['squint_eq3_db'] = squint_scalar_db()
 R['gas_db_km'] = {f: gamma_gas_db_per_km(f) for f in (28, 140, 300)}
 print('anchors pass; eq.(3) example', round(R['squint_eq3_db'], 2), 'dB; gas', {k: round(v, 3) for k, v in R['gas_db_km'].items()})
 """))
-STUDY.append(("Table/Fig 5 · Impairment budget per band", """
+STUDY.append(("Table II and Fig 5 · Impairment budget per band", """
 rows = {}
 for fc, bw in [(28e9, 0.8e9), (140e9, 5e9), (300e9, 10e9), (300e9, 20e9)]:
     imp = band_impairments(fc, bw); b = band(fc)
@@ -108,7 +108,7 @@ R['fig1_se_per_stream_hybrid_64'] = float(raw1['se']['hybrid'].mean(0)[-1] / raw
 R['fig1_se_per_stream_analog'] = float(raw1['se']['analog'].mean())
 print(R['fig1_se_at_64'], R['fig1_streams_at_64'], R['fig1_se_per_stream_digital_64'], R['fig1_se_per_stream_hybrid_64'])
 """))
-STUDY.append(("Figs 2, 3, 12 · Crossover ensembles", """
+STUDY.append(("Figs 2, 3, 8 and Table III · Crossover ensembles", """
 DRAWS = D_NB
 raws = {}
 for nrf in (4, 8, 16):
@@ -233,7 +233,7 @@ for i, (key, lab) in enumerate((('fixed-2G', 'equal SNR, common 2 GHz'), ('fixed
 ax.set_xticks(x); ax.set_xticklabels(['28 GHz (0.8 GHz)', '140 GHz (5 GHz)', '300 GHz (10 GHz)']); ax.set_ylabel('K* (digital vs FC hybrid, N_RF = 4)'); ax.set_ylim(0, YTOP)
 ax.legend(fontsize=8, loc='upper left'); ax.grid(alpha=.3, axis='y'); plt.tight_layout(); plt.savefig('figs/fig04_bands.png'); plt.show()
 """))
-STUDY.append(("Fig 9 · Sensitivity of K*", """
+STUDY.append(("Fig 7 · Sensitivity of K*", """
 base, tor = tornado(raws[4])
 R['tornado'] = dict(base=base['kstar'], rows={k: (lo['kstar'], hi['kstar']) for k, (lo, hi) in tor.items()})
 names = sorted(tor, key=lambda k: abs(tor[k][1]['kstar'] - tor[k][0]['kstar']))
@@ -242,14 +242,16 @@ for i, nm in enumerate(names):
     lo, hi = tor[nm][0]['kstar'], tor[nm][1]['kstar']
     a, b = min(lo, hi), max(lo, hi)
     ax.barh(i, b - a if b > a else 0.4, left=a if b > a else a - 0.2, color='#7030A0', alpha=.65)
-    ax.text(a, i, f'{lo:.0f} (x0.5)  ', va='center', ha='right', fontsize=8); ax.text(b, i, f'  {hi:.0f} (x2)', va='center', fontsize=8)
+    left, right = sorted(((lo, 'x0.5'), (hi, 'x2')), key=lambda point: point[0])
+    ax.text(a, i, f'{left[0]:.0f} ({left[1]})  ', va='center', ha='right', fontsize=8)
+    ax.text(b, i, f'  {right[0]:.0f} ({right[1]})', va='center', fontsize=8)
 ax.axvline(base['kstar'], color='k', ls='--', label=f"base K* = {base['kstar']:.0f}")
 ax.set_yticks(range(len(names))); ax.set_yticklabels(names); ax.set_xlabel('K* under x0.5 / x2 of one constant')
 lo_all = min(min(v) for v in R['tornado']['rows'].values()); hi_all = max(max(v) for v in R['tornado']['rows'].values())
 ax.set_xlim(lo_all - 8, hi_all + 8); ax.legend(); ax.set_title(f'300 GHz, N = 256, N_RF = 4, B = 10 GHz, {D_NB} draws')
 plt.tight_layout(); plt.savefig('figs/fig09_tornado.png'); plt.show(); print(R['tornado'])
 """))
-STUDY.append(("Fig 8 · Four architectures", """
+STUDY.append(("Fig 6 · Four architectures", """
 raw8 = raws[8]; Kg = raw8['K']
 fig, ax = plt.subplots(figsize=(7, 4.3)); R['fig8'] = {}
 for k in ('analog', 'subarray', 'hybrid', 'digital'):
@@ -264,7 +266,7 @@ R['power_breakdown_K8'] = {k: {kk: float(v) for kk, v in power_breakdown(a, 10e9
 R['streams_K8'] = {k: float(raw8['S'][k][:, j8].mean()) for k in raw8['S']}
 print(R['power_breakdown_K8'])
 """))
-STUDY.append(("Fig 10 · Energy per bit vs load", """
+STUDY.append(("Fig 9 · Energy per bit vs load", """
 ev = energy_vs_load(loads=tuple(np.arange(1, 33)/32), draws=D_BAND)
 ev['offered_K'] = list(range(1, 33))
 ev['first_digital_below_subarray_K'] = next((k for k, d, s in zip(
@@ -276,7 +278,7 @@ ax.set_xlabel('offered-user load [% of 32 users]'); ax.set_ylabel('energy per bi
 ax.set_title('140 GHz, N = 256, N_RF = 8, B = 10 GHz, all chains active'); plt.tight_layout(); plt.savefig('figs/fig10_energy.png'); plt.show()
 print({k: [round(x, 4) for x in v] for k, v in ev['eb'].items()})
 """))
-STUDY.append(("Fig 11 and Table III · Wideband evaluation", """
+STUDY.append(("Fig 10 and Table IV · Wideband evaluation", """
 ret = retention(draws=D_WB); ret0 = retention(draws=D_WB, zero_delay=True); R['retention'] = ret; R['retention_squint_only'] = ret0
 fig, (a1, a2) = plt.subplots(1, 2, figsize=(12, 4.3))
 for k in ret['retention']:
@@ -305,7 +307,7 @@ win = (int(kc) - 8, int(kc) + 8) if np.isfinite(kc) else (40, 56)
 R['wb_convergence'] = dict(window=win, res=wb_local_convergence(K_win=win, n_subs=(128, 512), draws=D_WB))
 print('local convergence', R['wb_convergence'])
 """))
-STUDY.append(("Fig 6 · Rate under blockage", """
+STUDY.append(("Fig 11 · Rate under blockage", """
 br = blocked_rates(draws=D_WB); R['blocked'] = {f'{k}|{p}': v for (k, p), v in br.items()}
 R['recovered'] = {k: {p: recovered_fraction(a.acq_time_s(p)) for p in ([a.default_policy()] + (['hierarchical'] if k != 'digital' else []))}
                   for k, a in make_architectures(256, 140e9, n_rf=8).items()}
@@ -316,7 +318,7 @@ ax.set_xticks(x); ax.set_xticklabels([f'{k}\\n{p}' for k, p in labs], fontsize=8
 ax.set_title('140 GHz, N = 256, N_RF = 8, K = 8, B = 5 GHz'); ax.legend(); ax.grid(alpha=.3, axis='y')
 plt.tight_layout(); plt.savefig('figs/fig06_blockage.png'); plt.show(); print(R['blocked']); print(R['recovered'])
 """))
-STUDY.append(("Fig 7 · Search outage versus blockage rate", """
+STUDY.append(("Fig 12 · Search outage versus blockage rate", """
 # Beam-search outage of the renewal blockage model, eq. (search): U = nu * tau * (1 - exp(-t_acq / tau)), nu = lam / (1 + lam tau).
 # Tier boundary: U(lam) = U_t  ->  lam_max = U_t / (g - U_t tau), g = tau (1 - exp(-t_acq / tau)).
 A = make_architectures(256, 140e9, n_rf=8)

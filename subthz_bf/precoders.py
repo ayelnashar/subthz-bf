@@ -161,7 +161,7 @@ def sindr(H, F, B, served, noise_var, k_el2=0.0, k_ch2=0.0, k_pn2=0.0, pam=None,
     covariance C_e(W W^H) is used. diagonal_pa keeps its diagonal only.
     Without a PA model, the scalar-power fallback is
     k_el2 * sum_n |h_n|^2 p_n (kept only for comparison)."""
-    eye = F.shape[0] == F.shape[1]                       # fully-digital array: F = I
+    eye = F.shape[0] == F.shape[1] and np.array_equal(F, np.eye(F.shape[0], dtype=F.dtype))
     W = B if eye else F @ B
     Hs = H[served]
     G = Hs.conj() @ W                                    # S x S

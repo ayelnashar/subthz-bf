@@ -125,7 +125,8 @@ def schedule(arch, Hc, nv, kap, imp, bw_hz, sched="omega", consts=None, cost=Non
 
     sched='all'  : baseline policies (analog best beam; hybrids SUS up to N_RF;
                    digital strict ZF to every offered user).
-    sched='omega': every architecture serves the prefix of its semi-orthogonal
+    sched='omega': analog selects its beam and user jointly. Each other array
+                   serves the prefix of its semi-orthogonal
                    (SUS) user ordering that maximizes its own metric Omega at the
                    carrier, with the prefix limited by its chain count (digital:
                    prefixes from DIGITAL_PREFIXES plus all users).

@@ -43,3 +43,12 @@ def test_link_budget_uses_requested_pa_output():
     high = noise_var(300e9, 10e9, 256, "link", p_out_dbm=5)
     low = noise_var(300e9, 10e9, 256, "link", p_out_dbm=2)
     assert low / high == pytest.approx(10**0.3)
+
+
+def test_square_nonidentity_rf_network_matches_physical_signal():
+    h = np.array([[1., 1.]])
+    f = np.array([[1., 1.], [1., -1.]]) / np.sqrt(2.)
+    b = np.array([[1.], [0.]])
+    expected = abs((h.conj() @ f @ b)[0, 0])**2
+    assert sindr(h, f, b, [0], 1.)[0] == pytest.approx(expected)
+    assert sindr_batch(h[None], f, b[None], 1.)[0, 0] == pytest.approx(expected)
