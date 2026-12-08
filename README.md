@@ -1,4 +1,4 @@
-# subthz-bf v1.2.1 — Sub-THz Beamforming Architecture Crossover
+# subthz-bf v1.3.0 — Sub-THz Beamforming Architecture Crossover
 
 Analog, subarray-hybrid, fully-connected-hybrid and fully-digital transmit
 beamforming at sub-THz, compared on achievable sum rate per watt per relative
@@ -12,7 +12,7 @@ python -m pip install -e '.[test]'
 python -m pytest -q
 ```
 
-`SubTHz_Crossover_SelfContained_v8.ipynb` inlines every module and reproduces
+`SubTHz_Crossover_SelfContained_v10.ipynb` inlines every module and reproduces
 every figure and table of the paper in Google Colab or locally (numpy, scipy,
 matplotlib only). Full run: about 2.5 hours on two cores. Set `FAST = True` in
 the first code cell for a 20-minute check with fewer channel draws. The
@@ -43,6 +43,12 @@ assumptions, all module-level names in `hardware.py`, swept in the sensitivity
 study. The ITU-R implementations were checked against the `itur` package
 (P.676 to numerical precision at matched dry-air pressure; P.838-3 exact;
 P.837-7 CCDF within 1e-5 relative).
+
+## Changes in 1.3.0
+
+- Every figure is drawn at IEEE one-column width (3.5 in, 8 pt serif, 600 dpi) without in-figure titles; the captions carry the settings. Figs. 2, 10 and 12 stack their two panels vertically.
+- No study was rerun. `results.json` is the v1.2.0 full run. `figs_from_results.py` redraws the figures from it with the notebook's plotting code; Figs. 1, 2, 3, 5 and 8 come from a partial notebook run with the same seeds, and the eight-chain curves of Fig. 6 are recomputed with the notebook's seeds and checked against `results.json`.
+- `SubTHz_Crossover_SelfContained_v8_executed.ipynb` is the executed v1.2 run: same numbers, previous figure layout. `SubTHz_Crossover_SelfContained_v10.ipynb` draws the figures in the new layout.
 
 ## Changes in 1.2.1
 

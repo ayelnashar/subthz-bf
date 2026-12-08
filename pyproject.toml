@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "subthz-bf"
-version = "1.2.1"
+version = "1.3.0"
 description = "Analog, subarray-hybrid, fully-connected-hybrid and fully-digital sub-THz transmit beamforming compared on achievable rate per watt per relative cost, with distortion-aware SINDR, wideband per-subband evaluation, rate under blockage and beam-search outage."
 readme = "README.md"
 requires-python = ">=3.9"

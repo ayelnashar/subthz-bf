@@ -1,4 +1,4 @@
-"""Build SubTHz_Crossover_SelfContained_v8.ipynb: library cells inlined from the
+"""Build SubTHz_Crossover_SelfContained_v10.ipynb: library cells inlined from the
 package (relative imports removed) followed by one cell per figure/table.
 Every number quoted in the paper is stored in R and written to results.json."""
 import json, re
@@ -24,7 +24,7 @@ def inline(name):
 def md(t): return {"cell_type": "markdown", "metadata": {}, "source": t.splitlines(keepends=True)}
 def code(s): return {"cell_type": "code", "metadata": {}, "execution_count": None, "outputs": [], "source": s.splitlines(keepends=True)}
 
-cells = [md("""# Sub-THz Transmit Beamforming Crossover — Self-Contained Simulator (v8)
+cells = [md("""# Sub-THz Transmit Beamforming Crossover — Self-Contained Simulator (v10)
 Companion notebook of the OJ-COMS manuscript. Runs in Google Colab or locally with numpy, scipy and matplotlib only (**Runtime → Run all**, about 2.5 hours on a two-core machine; set `FAST = True` for a 15-minute check).
 Every figure and table of the paper is produced here; the numbers quoted in the text, the configuration, seeds and per-draw thresholds are written to `results.json`.
 
@@ -32,12 +32,17 @@ All models are first-order and not measurement-validated. Hardware constants are
          code("""import numpy as np, matplotlib.pyplot as plt, json, os, time, platform, scipy, matplotlib
 from scipy.integrate import quad
 os.makedirs('figs', exist_ok=True)
-plt.rcParams.update({'figure.dpi': 100, 'savefig.dpi': 150, 'font.size': 10})
+plt.rcParams.update({'figure.dpi': 100, 'savefig.dpi': 600, 'savefig.bbox': 'tight', 'savefig.pad_inches': 0.02,
+                     'font.size': 8, 'font.family': 'serif', 'font.serif': ['Times New Roman', 'Liberation Serif', 'DejaVu Serif'],
+                     'mathtext.fontset': 'stix', 'axes.labelsize': 8, 'xtick.labelsize': 7, 'ytick.labelsize': 7,
+                     'legend.fontsize': 6.5, 'lines.linewidth': 1.0, 'axes.linewidth': 0.6, 'grid.linewidth': 0.4,
+                     'hatch.linewidth': 0.4, 'patch.linewidth': 0.4})
+W_COL = 3.5   # one IEEE column [in]; figures are drawn at print size, two-panel figures stacked
 R = {}
 COL = {'analog': '#2E75B6', 'subarray': '#ED7D31', 'hybrid': '#7030A0', 'digital': '#C00000'}
 MK = {'analog': 'o', 'subarray': 's', 'hybrid': '^', 'digital': 'D'}   # distinct markers for print
 MKR = {4: 'o', 8: 's', 16: '^'}
-MS = dict(markersize=5, markerfacecolor='white', markeredgewidth=1.2)
+MS = dict(markersize=3.5, markerfacecolor='white', markeredgewidth=0.9)
 MK_OFF = {'analog': 0, 'subarray': 2, 'hybrid': 4, 'digital': 6}   # staggered so overlapping curves stay distinguishable
 T0_RUN = time.time()
 # FAST = True gives a quick check (~10 min) with fewer channel draws; the paper uses FAST = False.
@@ -80,27 +85,27 @@ for fc, bw in [(28e9, 0.8e9), (140e9, 5e9), (300e9, 10e9), (300e9, 20e9)]:
         pae_bo=b['pae_peak']*10**(-imp['obo_db']/20), l50k=pn_l50k_dbc(fc))
 R['impairments'] = rows
 R['iq_uncal_irr_db'] = iq_irr_db(1.0, 4.0)
-fig, ax = plt.subplots(figsize=(8, 4.2))
+fig, ax = plt.subplots(figsize=(W_COL, 3.0))
 labels = list(rows); x = np.arange(len(labels)); w = 0.2; FLOOR = -60
 HATCH = ['', '//', '..', 'xx']
-for i, (k, nm) in enumerate([('pa', 'PA (per element, spatially correlated)'), ('iq', 'IQ (per chain)'), ('pn', 'phase noise (common LO)'), ('q', 'DAC quantization (per chain)')]):
+for i, (k, nm) in enumerate([('pa', 'PA (per element, correlated)'), ('iq', 'IQ (per chain)'), ('pn', 'phase noise (common LO)'), ('q', 'DAC quantization (per chain)')]):
     ax.bar(x + (i - 1.5) * w, [rows[l][k] - FLOOR for l in labels], w, bottom=FLOOR, label=nm, hatch=HATCH[i], edgecolor='k', linewidth=.4)
 for j, l in enumerate(labels):
     top = max(rows[l][k] for k in ('pa', 'iq', 'pn', 'q'))
-    ax.text(j, top + 1.5, f"{rows[l]['bits']} bits, EVM {rows[l]['evm']:.1f} dB", ha='center', fontsize=8)
-ax.set_xticks(x); ax.set_xticklabels([f'{l} GHz' for l in labels]); ax.set_ylabel('distortion relative to signal [dB]')
-ax.set_ylim(FLOOR, -10); ax.legend(fontsize=8, loc='lower center', bbox_to_anchor=(0.5, 1.0), ncol=4, frameon=False); ax.grid(alpha=.3, axis='y')
+    ax.text(j, top + 1.5, f"{rows[l]['bits']} bits\\nEVM {rows[l]['evm']:.1f} dB", ha='center', fontsize=6)
+ax.set_xticks(x); ax.set_xticklabels([f"{l.split('/')[0]} GHz\\n{l.split('/')[1]} GHz" for l in labels]); ax.set_ylabel('distortion relative to signal [dB]')
+ax.set_ylim(FLOOR, -5); ax.legend(loc='lower center', bbox_to_anchor=(0.5, 1.0), ncol=2, frameon=False); ax.grid(alpha=.3, axis='y')
 plt.tight_layout(); plt.savefig('figs/fig05_impairments.png'); plt.show()
 for l, v in rows.items(): print(l, {k: round(float(x), 2) for k, x in v.items()})
 """))
 STUDY.append(("Fig 1 · Sum spectral efficiency vs users", """
 Kg = np.arange(1, 65)
 raw1 = raw_ensemble(300e9, 10e9, 8, Kg, draws=D_WB, kinds=('analog', 'subarray', 'hybrid', 'digital'))
-fig, ax = plt.subplots(figsize=(7, 4.3))
+fig, ax = plt.subplots(figsize=(W_COL, 2.6))
 for k in raw1['se']:
     ax.plot(Kg, raw1['se'][k].mean(0), color=COL[k], marker=MK[k], markevery=(MK_OFF[k], 7), label=k, **MS)
 ax.set_xlabel('offered users K'); ax.set_ylabel('achievable sum SE [bit/s/Hz]'); ax.legend(); ax.grid(alpha=.3)
-ax.set_title(f'300 GHz, N = 256, N_RF = 8, {D_WB} draws'); plt.tight_layout(); plt.savefig('figs/fig01_se.png'); plt.show()
+plt.tight_layout(); plt.savefig('figs/fig01_se.png'); plt.show()
 R['fig1_se_at_64'] = {k: float(v.mean(0)[-1]) for k, v in raw1['se'].items()}
 R['fig1_streams_at_64'] = {k: float(v.mean(0)[-1]) for k, v in raw1['S'].items()}
 R['fig1_se_per_stream_digital_64'] = float(raw1['se']['digital'].mean(0)[-1] / raw1['S']['digital'].mean(0)[-1])
@@ -148,7 +153,7 @@ for nrf in (4, 8):
         R['fc_driver'][nrf][watts] = dict(k=z['kstar'], ci=z['ci'])
 print('FC driver budget', R['fc_driver'])
 raw = raws[4]; Kg = raw['K']
-fig, (a1, a2) = plt.subplots(1, 2, figsize=(12, 4.3))
+fig, (a1, a2) = plt.subplots(2, 1, figsize=(W_COL, 5.0))
 for k in ('analog', 'subarray', 'hybrid', 'digital'):
     om, pw, cr = omega_from_raw(raw, k)
     a1.plot(Kg, raw['bw'] * raw['se'][k].mean(0) / 1e9, color=COL[k], marker=MK[k], markevery=(MK_OFF[k], 12), label=k, **MS)
@@ -156,23 +161,24 @@ for k in ('analog', 'subarray', 'hybrid', 'digital'):
     a2.plot(Kg, m, color=COL[k], marker=MK[k], markevery=(MK_OFF[k], 12), label=k, **MS); a2.fill_between(Kg, lo, hi, color=COL[k], alpha=.15)
 ks = R['kstar_fc'][4]
 if np.isfinite(ks['k']):
-    a2.axvline(ks['k'], color='gray', ls=':'); a2.text(ks['k'], a2.get_ylim()[1]*.92, f" K* = {ks['k']:.0f} [{ks['ci'][0]:.0f}, {ks['ci'][1]:.0f}]", fontsize=9)
+    a2.axvline(ks['k'], color='gray', ls=':'); a2.text(ks['k'], a2.get_ylim()[1]*.92, f" K* = {ks['k']:.0f} [{ks['ci'][0]:.0f}, {ks['ci'][1]:.0f}]", fontsize=7)
 a1.set_ylabel('achievable sum rate [Gbit/s]'); a2.set_ylabel('rate per watt per relative cost unit')
-for a, t in ((a1, '(a) Rate'), (a2, '(b) Rate per watt per relative cost')): a.set_xlabel('offered users K'); a.set_title(t); a.grid(alpha=.3); a.legend(fontsize=8)
+for a, t in ((a1, '(a)'), (a2, '(b)')): a.set_xlabel('offered users K\\n' + t); a.grid(alpha=.3)
+a1.legend(); a2.ticklabel_format(axis='y', style='sci', scilimits=(0, 0), useMathText=True)
 plt.tight_layout(); plt.savefig('figs/fig02_crossover.png'); plt.show()
 kfmt = lambda k: f'= {k:.0f}' if np.isfinite(k) else '> 128'
-fig, ax = plt.subplots(figsize=(8, 4.8))
+fig, ax = plt.subplots(figsize=(W_COL, 3.0))
 for nrf, c in zip((4, 8, 16), ('#2E75B6', '#7030A0', '#C00000')):
     raw = raws[nrf]; h, _, _ = omega_from_raw(raw, 'hybrid'); d, _, _ = omega_from_raw(raw, 'digital'); sb, _, _ = omega_from_raw(raw, 'subarray')
     ax.plot(raw['K'], d.mean(0)/h.mean(0), color=c, label=f"N_RF = {nrf}: vs FC hybrid (K* {kfmt(R['kstar_fc'][nrf]['k'])})", lw=1.4, marker=MKR[nrf], markevery=0.09, **MS)
     ax.plot(raw['K'], d.mean(0)/sb.mean(0), color=c, ls='--', label=f"N_RF = {nrf}: vs subarray (K* {kfmt(R['kstar_sub'][nrf]['k'])})", marker=MKR[nrf], markevery=(0.045, 0.09), **MS)
 ax.axhline(1, color='k', lw=.8); ax.set_xscale('log', base=2); ax.set_xlabel('offered users K'); ax.set_ylabel('digital / hybrid ratio of the metric')
-ax.legend(fontsize=8); ax.grid(alpha=.3); ax.set_title(f'300 GHz, N = 256, B = 10 GHz, {D_NB} draws'); plt.tight_layout(); plt.savefig('figs/fig03_ratio.png'); plt.show()
+ax.legend(fontsize=5.5); ax.grid(alpha=.3); plt.tight_layout(); plt.savefig('figs/fig03_ratio.png'); plt.show()
 cr = {}
 for vs in ('hybrid', 'subarray'):
     cr[vs] = [(r, s['kstar'], s['ci']) for r, s in [(r, kstar_from_raw(raws[4], cost=dict(chain=r), vs=vs, n_boot=1000)) for r in (0.625, 1.25, 2.5, 5.0, 10.0)]]
 R['cost_ratio'] = cr
-fig, ax = plt.subplots(figsize=(6.5, 4.2))
+fig, ax = plt.subplots(figsize=(W_COL, 2.6))
 for vs, ls in (('hybrid', '-'), ('subarray', '--')):
     r, k, ci = zip(*cr[vs]); k = np.array(k, float); fin = np.isfinite(k)
     ln, = ax.plot(np.array(r)[fin], k[fin], ('o' if vs == 'hybrid' else 's') + ls, **MS, label=f'vs {"FC hybrid" if vs=="hybrid" else "subarray"}')
@@ -181,10 +187,10 @@ for vs, ls in (('hybrid', '-'), ('subarray', '--')):
     for rr in np.array(r)[~fin]:
         ax.scatter(rr, 128, marker='^', facecolors='none', edgecolors=ln.get_color())
         ax.annotate('>128', (rr, 128), xytext=(0, 4), textcoords='offset points',
-                    color=ln.get_color(), ha='center', fontsize=8)
+                    color=ln.get_color(), ha='center', fontsize=6)
 ax.set_ylim(0, 141)
 ax.set_xscale('log', base=2); ax.set_xlabel('RF-chain cost / PA cost'); ax.set_ylabel('K* (users)'); ax.grid(alpha=.3); ax.legend()
-ax.set_title('300 GHz, N = 256, N_RF = 4, B = 10 GHz'); plt.tight_layout(); plt.savefig('figs/fig12_costratio.png'); plt.show()
+plt.tight_layout(); plt.savefig('figs/fig12_costratio.png'); plt.show()
 print(cr)
 """))
 STUDY.append(("Fig 4 · K* by band: equal SNR and link budget", """
@@ -217,7 +223,7 @@ for bp, bi in ((2e9, 2e9), (10e9, 2e9), (2e9, 10e9), (10e9, 10e9)):
     rs = raw_ensemble(300e9, bp, 4, np.arange(2, 129), draws=D_BAND, imp=band_impairments(300e9, bi))
     R['band_split_300'][f'{bp/1e9:.0f}/{bi/1e9:.0f}'] = kstar_from_raw(rs, n_boot=500)['kstar']
 print('300 GHz bandwidth split', R['band_split_300'])
-fig, ax = plt.subplots(figsize=(8.5, 4.4))
+fig, ax = plt.subplots(figsize=(W_COL, 2.9))
 x = np.arange(3); w = .27; KMAX = 128
 finite_tops = [min(e['ci'][1], KMAX) for kk, e in R['band'].items() if isinstance(e, dict) and kk.split('-')[1] in ('rep', '2G') and np.isfinite(e['k'])]
 YTOP = 1.15 * max(finite_tops) + 4
@@ -226,39 +232,40 @@ for i, (key, lab) in enumerate((('fixed-2G', 'equal SNR, common 2 GHz'), ('fixed
     fin = [np.isfinite(e['k']) for e in v]
     k = [e['k'] if f else YTOP - 2 for e, f in zip(v, fin)]
     err = [[(e['k']-e['ci'][0]) if f else 0 for e, f in zip(v, fin)], [(min(e['ci'][1], KMAX)-e['k']) if f else 0 for e, f in zip(v, fin)]]
-    bars = ax.bar(x + (i-1)*w, k, w, yerr=err, capsize=3, label=lab, color=f'C{i}', hatch=['', '..', 'xx'][i], edgecolor='k', linewidth=.4)
+    bars = ax.bar(x + (i-1)*w, k, w, yerr=err, capsize=2, error_kw=dict(elinewidth=.6), label=lab, color=f'C{i}', hatch=['', '..', 'xx'][i], edgecolor='k', linewidth=.4)
     for j, (kk, f) in enumerate(zip(k, fin)):
         if not f: bars[j].set_hatch('//'); bars[j].set_alpha(.45)
-        ax.text(x[j]+(i-1)*w, (min(v[j]['ci'][1], KMAX) if f else kk) + 0.5, f'{kk:.0f}' if f else '>128', ha='center', va='bottom', fontsize=8)
-ax.set_xticks(x); ax.set_xticklabels(['28 GHz (0.8 GHz)', '140 GHz (5 GHz)', '300 GHz (10 GHz)']); ax.set_ylabel('K* (digital vs FC hybrid, N_RF = 4)'); ax.set_ylim(0, YTOP)
-ax.legend(fontsize=8, loc='upper left'); ax.grid(alpha=.3, axis='y'); plt.tight_layout(); plt.savefig('figs/fig04_bands.png'); plt.show()
+        ax.text(x[j]+(i-1)*w, (min(v[j]['ci'][1], KMAX) if f else kk) + 0.5, f'{kk:.0f}' if f else '>128', ha='center', va='bottom', fontsize=5.5)
+ax.set_xticks(x); ax.set_xticklabels(['28 GHz\\n(0.8 GHz)', '140 GHz\\n(5 GHz)', '300 GHz\\n(10 GHz)']); ax.set_ylabel('K* vs FC hybrid (N_RF = 4)'); ax.set_ylim(0, YTOP)
+ax.legend(loc='upper left'); ax.grid(alpha=.3, axis='y'); plt.tight_layout(); plt.savefig('figs/fig04_bands.png'); plt.show()
 """))
 STUDY.append(("Fig 7 · Sensitivity of K*", """
 base, tor = tornado(raws[4])
 R['tornado'] = dict(base=base['kstar'], rows={k: (lo['kstar'], hi['kstar']) for k, (lo, hi) in tor.items()})
 names = sorted(tor, key=lambda k: abs(tor[k][1]['kstar'] - tor[k][0]['kstar']))
-fig, ax = plt.subplots(figsize=(8, 4.6))
+fig, ax = plt.subplots(figsize=(W_COL, 2.9))
 for i, nm in enumerate(names):
     lo, hi = tor[nm][0]['kstar'], tor[nm][1]['kstar']
     a, b = min(lo, hi), max(lo, hi)
     ax.barh(i, b - a if b > a else 0.4, left=a if b > a else a - 0.2, color='#7030A0', alpha=.65)
     left, right = sorted(((lo, 'x0.5'), (hi, 'x2')), key=lambda point: point[0])
-    ax.text(a, i, f'{left[0]:.0f} ({left[1]})  ', va='center', ha='right', fontsize=8)
-    ax.text(b, i, f'  {right[0]:.0f} ({right[1]})', va='center', fontsize=8)
-ax.axvline(base['kstar'], color='k', ls='--', label=f"base K* = {base['kstar']:.0f}")
-ax.set_yticks(range(len(names))); ax.set_yticklabels(names); ax.set_xlabel('K* under x0.5 / x2 of one constant')
+    ax.text(a, i, f'{left[0]:.0f} ({left[1]}) ', va='center', ha='right', fontsize=6)
+    ax.text(b, i, f' {right[0]:.0f} ({right[1]})', va='center', fontsize=6)
+ax.axvline(base['kstar'], color='k', ls='--')
+ax.set_yticks(range(len(names))); ax.set_yticklabels(names); ax.set_xlabel(f"K* under x0.5 / x2 of one constant (dashed: base K* = {base['kstar']:.0f})")
 lo_all = min(min(v) for v in R['tornado']['rows'].values()); hi_all = max(max(v) for v in R['tornado']['rows'].values())
-ax.set_xlim(lo_all - 8, hi_all + 8); ax.legend(); ax.set_title(f'300 GHz, N = 256, N_RF = 4, B = 10 GHz, {D_NB} draws')
+ax.set_xlim(lo_all - 9, hi_all + 9)
 plt.tight_layout(); plt.savefig('figs/fig09_tornado.png'); plt.show(); print(R['tornado'])
 """))
 STUDY.append(("Fig 6 · Four architectures", """
 raw8 = raws[8]; Kg = raw8['K']
-fig, ax = plt.subplots(figsize=(7, 4.3)); R['fig8'] = {}
+fig, ax = plt.subplots(figsize=(W_COL, 2.6)); R['fig8'] = {}
 for k in ('analog', 'subarray', 'hybrid', 'digital'):
     om, pw, cr = omega_from_raw(raw8, k); ax.plot(Kg, om.mean(0), color=COL[k], marker=MK[k], markevery=0.08, label=k, **MS)
     R['fig8'][k] = dict(omega_K8=float(om.mean(0)[list(Kg).index(8)]), power_K8=float(pw.mean(0)[list(Kg).index(8)]), cost=float(cr))
 ax.set_xlabel('offered users K'); ax.set_ylabel('rate per watt per relative cost unit'); ax.set_xscale('log', base=2); ax.grid(alpha=.3); ax.legend()
-ax.set_title('300 GHz, N = 256, N_RF = 8, B = 10 GHz'); plt.tight_layout(); plt.savefig('figs/fig08_four.png'); plt.show(); print(R['fig8'])
+ax.ticklabel_format(axis='y', style='sci', scilimits=(0, 0), useMathText=True)
+plt.tight_layout(); plt.savefig('figs/fig08_four.png'); plt.show(); print(R['fig8'])
 imp = band_impairments(300e9, 10e9); j8 = list(Kg).index(8)
 R['power_breakdown_K8'] = {k: {kk: float(v) for kk, v in power_breakdown(a, 10e9, float(raw8['S'][k][:, j8].mean()), imp,
                                                                          drive=float(raw8['drive'][k][:, j8].mean())).items()}
@@ -272,20 +279,20 @@ ev['offered_K'] = list(range(1, 33))
 ev['first_digital_below_subarray_K'] = next((k for k, d, s in zip(
     ev['offered_K'], ev['eb']['digital'], ev['eb']['subarray']) if d < s), None)
 R['energy'] = ev
-fig, ax = plt.subplots(figsize=(7, 4.3))
-for k, v in ev['eb'].items(): ax.plot(np.rint(np.array(ev['loads'])*32)/32*100, v, '-', color=COL[k], marker=MK[k], label=k, **MS)
+fig, ax = plt.subplots(figsize=(W_COL, 2.6))
+for k, v in ev['eb'].items(): ax.plot(np.rint(np.array(ev['loads'])*32)/32*100, v, '-', color=COL[k], marker=MK[k], markevery=(MK_OFF[k] // 2, 4), label=k, **MS)
 ax.set_xlabel('offered-user load [% of 32 users]'); ax.set_ylabel('energy per bit [nJ/bit]'); ax.set_yscale('log'); ax.grid(alpha=.3); ax.legend()
-ax.set_title('140 GHz, N = 256, N_RF = 8, B = 10 GHz, all chains active'); plt.tight_layout(); plt.savefig('figs/fig10_energy.png'); plt.show()
+plt.tight_layout(); plt.savefig('figs/fig10_energy.png'); plt.show()
 print({k: [round(x, 4) for x in v] for k, v in ev['eb'].items()})
 """))
 STUDY.append(("Fig 10 and Table IV · Wideband evaluation", """
 ret = retention(draws=D_WB); ret0 = retention(draws=D_WB, zero_delay=True); R['retention'] = ret; R['retention_squint_only'] = ret0
-fig, (a1, a2) = plt.subplots(1, 2, figsize=(12, 4.3))
+fig, (a1, a2) = plt.subplots(2, 1, figsize=(W_COL, 5.2))
 for k in ret['retention']:
     a1.plot(np.array(ret['bws'])/1e9, 100*np.array(ret['retention'][k]), '-', color=COL[k], marker=MK[k], label=f'{k}', **MS)
     a1.plot(np.array(ret0['bws'])/1e9, 100*np.array(ret0['retention'][k]), '--', color=COL[k], marker=MK[k], alpha=.6, **MS)
-a1.set_xlabel('bandwidth [GHz]'); a1.set_ylabel('wideband SE / carrier-only SE [%]'); a1.set_title('(a) Retention (solid: squint + delay spread; dashed: squint only)')
-a1.legend(fontsize=8); a1.grid(alpha=.3)
+a1.set_xlabel('bandwidth [GHz]\\n(a)'); a1.set_ylabel('wideband / carrier-only SE [%]')
+a1.legend(); a1.grid(alpha=.3)
 T3 = {}
 for fc, bw, nrf in [(28e9, 0.8e9, 4), (140e9, 5e9, 4), (300e9, 10e9, 4), (300e9, 10e9, 8), (300e9, 20e9, 8)]:
     Kg = np.arange(2, 57); row = {}
@@ -298,9 +305,9 @@ labs = list(T3); x = np.arange(len(labs)); w = .27
 for i, (key, lab) in enumerate((('carrier', 'carrier only'), ('squint', 'per subband, squint only'), ('full', 'per subband, squint + delay spread'))):
     k = [T3[l][key]['k'] if np.isfinite(T3[l][key]['k']) else 56 for l in labs]
     a2.bar(x + (i-1)*w, k, w, label=lab, hatch=['', '..', 'xx'][i], edgecolor='k', linewidth=.4)
-    for j, (kk, l) in enumerate(zip(k, labs)): a2.text(x[j]+(i-1)*w, kk, f'{kk:.0f}' if np.isfinite(T3[l][key]['k']) else '>56', ha='center', va='bottom', fontsize=7)
-a2.set_xticks(x); a2.set_xticklabels([l.replace('/', ' / ') for l in labs], fontsize=7); a2.set_xlabel('fc [GHz] / B [GHz] / N_RF'); a2.set_ylabel('K* vs FC hybrid')
-a2.set_title('(b) Crossover threshold'); a2.legend(fontsize=7); a2.grid(alpha=.3, axis='y')
+    for j, (kk, l) in enumerate(zip(k, labs)): a2.text(x[j]+(i-1)*w, kk, f'{kk:.0f}' if np.isfinite(T3[l][key]['k']) else '>56', ha='center', va='bottom', fontsize=5.5)
+a2.set_xticks(x); a2.set_xticklabels([l.replace('/', '\\n', 1).replace('/', ', ') for l in labs], fontsize=6); a2.set_xlabel('fc [GHz]; B [GHz], N_RF\\n(b)'); a2.set_ylabel('K* vs FC hybrid')
+a2.set_ylim(0, 1.25 * a2.get_ylim()[1]); a2.legend(fontsize=6, loc='upper left'); a2.grid(alpha=.3, axis='y')
 plt.tight_layout(); plt.savefig('figs/fig11_wideband.png'); plt.show()
 kc = T3['300/20/8']['full']['k']
 win = (int(kc) - 8, int(kc) + 8) if np.isfinite(kc) else (40, 56)
@@ -311,11 +318,11 @@ STUDY.append(("Fig 11 · Rate under blockage", """
 br = blocked_rates(draws=D_WB); R['blocked'] = {f'{k}|{p}': v for (k, p), v in br.items()}
 R['recovered'] = {k: {p: recovered_fraction(a.acq_time_s(p)) for p in ([a.default_policy()] + (['hierarchical'] if k != 'digital' else []))}
                   for k, a in make_architectures(256, 140e9, n_rf=8).items()}
-fig, ax = plt.subplots(figsize=(8, 4.3)); labs = list(br); x = np.arange(len(labs))
+fig, ax = plt.subplots(figsize=(W_COL, 2.8)); labs = list(br); x = np.arange(len(labs))
 ax.bar(x - .2, [br[l][0]/1e9 for l in labs], .4, label='no blockage', color='#9DC3E6', edgecolor='k', linewidth=.4)
-ax.bar(x + .2, [br[l][1]/1e9 for l in labs], .4, label='blockage, lambda = 0.1/s (fixed service, exact)', color='#C00000', hatch='//', edgecolor='k', linewidth=.4)
-ax.set_xticks(x); ax.set_xticklabels([f'{k}\\n{p}' for k, p in labs], fontsize=8); ax.set_ylabel('achievable sum rate [Gbit/s]')
-ax.set_title('140 GHz, N = 256, N_RF = 8, K = 8, B = 5 GHz'); ax.legend(); ax.grid(alpha=.3, axis='y')
+ax.bar(x + .2, [br[l][1]/1e9 for l in labs], .4, label=r'blockage, $\\lambda$ = 0.1 s$^{-1}$', color='#C00000', hatch='//', edgecolor='k', linewidth=.4)
+ax.set_xticks(x); ax.set_xticklabels([f'{k}\\n{p}' for k, p in labs], fontsize=5.5, rotation=35, ha='right', rotation_mode='anchor'); ax.set_ylabel('achievable sum rate [Gbit/s]')
+ax.set_ylim(0, 1.2 * ax.get_ylim()[1]); ax.legend(loc='upper left'); ax.grid(alpha=.3, axis='y')
 plt.tight_layout(); plt.savefig('figs/fig06_blockage.png'); plt.show(); print(R['blocked']); print(R['recovered'])
 """))
 STUDY.append(("Fig 12 · Search outage versus blockage rate", """
@@ -324,7 +331,7 @@ STUDY.append(("Fig 12 · Search outage versus blockage rate", """
 A = make_architectures(256, 140e9, n_rf=8)
 COMBOS = [('analog', 'exhaustive'), ('analog', 'hierarchical'), ('hybrid', 'exhaustive'), ('hybrid', 'hierarchical'), ('digital', 'sounding')]
 lams = np.logspace(-4, 0, 41); R['search'] = {}
-fig, axs = plt.subplots(1, 2, figsize=(11, 4.2))
+fig, axs = plt.subplots(2, 1, figsize=(W_COL, 5.4))
 for k, p in COMBOS:
     t = A[k].acq_time_s(p); g = TAU_BL * (1 - np.exp(-t / TAU_BL))
     u = np.array([100 * search_outage(t, l, TAU_BL) for l in lams])
@@ -334,16 +341,16 @@ for k, p in COMBOS:
                                    pause_pct_lam01=100 * (1 - (1 - q) ** S8), recovered=recovered_fraction(t), curve=u)
     ls = '-' if p in ('exhaustive', 'sounding') else ':'
     axs[0].plot(lams, u, color=COL[k], ls=ls, marker=MK[k], markevery=(MK_OFF[k] % 4, 4), label=f'{k} ({p}, {1e3*t:.0f} ms)', **MS)
-for ut, lab in ((0.1, '0.1 %'), (0.01, '0.01 %')): axs[0].axhline(ut, color='gray', lw=.6); axs[0].text(1.0, ut*1.15, lab, fontsize=7, color='gray', ha='right')
-axs[0].set_xscale('log'); axs[0].set_yscale('log'); axs[0].set_xlabel('blockage arrival rate lambda [1/s]'); axs[0].set_ylabel('per-user beam-search outage [%]')
-axs[0].set_title('(a) 140 GHz, N = 256, N_RF = 8, tau = 1 s'); axs[0].legend(fontsize=7); axs[0].grid(alpha=.3, which='both')
+for ut, lab in ((0.1, '0.1 %'), (0.01, '0.01 %')): axs[0].axhline(ut, color='gray', lw=.6); axs[0].text(1.0, ut*1.15, lab, fontsize=6, color='gray', ha='right')
+axs[0].set_xscale('log'); axs[0].set_yscale('log'); axs[0].set_xlabel(r'blockage arrival rate $\\lambda$ [s$^{-1}$]' + '\\n(a)'); axs[0].set_ylabel('per-user beam-search outage [%]')
+axs[0].legend(fontsize=5.5); axs[0].grid(alpha=.3, which='both')
 Ns = np.array([16, 32, 64, 128, 256, 512, 1024]); R['search_vs_N'] = {}
 for k, p in COMBOS:
     u = [100 * search_outage(make_architectures(int(n), 140e9, n_rf=8)[k].acq_time_s(p), 0.1, TAU_BL) for n in Ns]
     R['search_vs_N'][f'{k}|{p}'] = u
     axs[1].plot(Ns, u, color=COL[k], ls='-' if p in ('exhaustive', 'sounding') else ':', marker=MK[k], label=f'{k} ({p})', **MS)
-axs[1].set_xscale('log', base=2); axs[1].set_yscale('log'); axs[1].set_xlabel('array size N'); axs[1].set_ylabel('per-user beam-search outage [%]')
-axs[1].set_title('(b) lambda = 0.1/s, tau = 1 s, N_RF = 8'); axs[1].grid(alpha=.3, which='both'); axs[1].legend(fontsize=7)
+axs[1].set_xscale('log', base=2); axs[1].set_yscale('log'); axs[1].set_xlabel('array size N\\n(b)'); axs[1].set_ylabel('per-user beam-search outage [%]')
+axs[1].grid(alpha=.3, which='both'); axs[1].legend(fontsize=5.5)
 plt.tight_layout(); plt.savefig('figs/fig07_search.png'); plt.show()
 for key, v in R['search'].items(): print(key, {kk: vv for kk, vv in v.items() if kk != 'curve'})
 """))
@@ -370,5 +377,5 @@ for t, s in STUDY:
     cells += [md(f"## {t}"), code(s.strip())]
 nb = {"cells": cells, "metadata": {"kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"},
       "language_info": {"name": "python"}}, "nbformat": 4, "nbformat_minor": 5}
-json.dump(nb, open("SubTHz_Crossover_SelfContained_v8.ipynb", "w"), indent=1)
+json.dump(nb, open("SubTHz_Crossover_SelfContained_v10.ipynb", "w"), indent=1)
 print("cells:", len(cells))

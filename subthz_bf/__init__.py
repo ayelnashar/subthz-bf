@@ -6,7 +6,7 @@ compared on achievable sum rate per watt per relative cost unit, on a static
 channel and under blockage, misalignment and rain.
 """
 
-__version__ = "1.2.1"
+__version__ = "1.3.0"
 
 from . import (physics, itu, channel, precoders, distortion, hardware, arrays,
                evaluate, availability, studies)
