@@ -1,0 +1,156 @@
+{
+ "two_reflection": {
+  "stats": {
+   "clusters": 3.0,
+   "paths": 3.0,
+   "power_rel_los_cluster": 0.21466198967760625
+  }
+ },
+ "los": {
+  "stats": {
+   "clusters": 1.6995,
+   "paths": 4.043,
+   "power_rel_los_cluster": 1.6991630378407834e-15
+  },
+  "4": {
+   "hybrid": {
+    "kstar": 20.0,
+    "ci": [
+     20.0,
+     20.0
+    ],
+    "draw_median": 20.0,
+    "draw_q10": 20.0,
+    "draw_q90": 21.0,
+    "draw_censored": 0.0,
+    "win_at_kstar": 0.84,
+    "censored": 0.0
+   },
+   "subarray": {
+    "kstar": 29.0,
+    "ci": [
+     28.0,
+     29.0
+    ],
+    "draw_median": 28.0,
+    "draw_q10": 28.0,
+    "draw_q90": 30.0,
+    "draw_censored": 0.0,
+    "win_at_kstar": 0.82,
+    "censored": 0.0
+   },
+   "sum_se_K64": {
+    "subarray": 26.057869599634092,
+    "hybrid": 28.64847680265875,
+    "digital": 449.5859375753667
+   }
+  },
+  "8": {
+   "hybrid": {
+    "kstar": 28.0,
+    "ci": [
+     28.0,
+     28.0
+    ],
+    "draw_median": 28.0,
+    "draw_q10": 27.0,
+    "draw_q90": 29.0,
+    "draw_censored": 0.0,
+    "win_at_kstar": 0.8,
+    "censored": 0.0
+   },
+   "subarray": {
+    "kstar": 89.0,
+    "ci": [
+     82.0,
+     93.0
+    ],
+    "draw_median": 84.0,
+    "draw_q10": 70.0,
+    "draw_q90": 100.0,
+    "draw_censored": 0.0,
+    "win_at_kstar": 0.46,
+    "censored": 0.0
+   },
+   "sum_se_K64": {
+    "subarray": 50.16538599152711,
+    "hybrid": 59.015620723962336,
+    "digital": 449.5859375753667
+   }
+  }
+ },
+ "rich": {
+  "stats": {
+   "clusters": 2.826,
+   "paths": 6.236,
+   "power_rel_los_cluster": 0.29369661517948403
+  },
+  "4": {
+   "hybrid": {
+    "kstar": 20.0,
+    "ci": [
+     20.0,
+     20.0
+    ],
+    "draw_median": 20.0,
+    "draw_q10": 19.0,
+    "draw_q90": 20.0,
+    "draw_censored": 0.0,
+    "win_at_kstar": 0.92,
+    "censored": 0.0
+   },
+   "subarray": {
+    "kstar": 28.0,
+    "ci": [
+     28.0,
+     28.0
+    ],
+    "draw_median": 28.0,
+    "draw_q10": 27.0,
+    "draw_q90": 29.0,
+    "draw_censored": 0.0,
+    "win_at_kstar": 0.88,
+    "censored": 0.0
+   },
+   "sum_se_K64": {
+    "subarray": 25.994308351784255,
+    "hybrid": 28.760898394312452,
+    "digital": 469.61670159540796
+   }
+  },
+  "8": {
+   "hybrid": {
+    "kstar": 28.0,
+    "ci": [
+     27.0,
+     28.0
+    ],
+    "draw_median": 28.0,
+    "draw_q10": 27.0,
+    "draw_q90": 28.0,
+    "draw_censored": 0.0,
+    "win_at_kstar": 0.98,
+    "censored": 0.0
+   },
+   "subarray": {
+    "kstar": 74.0,
+    "ci": [
+     73.0,
+     75.0
+    ],
+    "draw_median": 73.0,
+    "draw_q10": 67.0,
+    "draw_q90": 78.0,
+    "draw_censored": 0.0,
+    "win_at_kstar": 0.58,
+    "censored": 0.0
+   },
+   "sum_se_K64": {
+    "subarray": 50.94942951896177,
+    "hybrid": 59.18408143726243,
+    "digital": 469.61670159540796
+   }
+  }
+ },
+ "note": "300 GHz, N = 256, B = 10 GHz, carrier only, 50 paired draws (seed0 = 1000), K = 2..128, 2000 bootstrap resamples. Produced by clustered_study.py (v1.4.0)."
+}
